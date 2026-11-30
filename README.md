@@ -150,6 +150,7 @@ build.cmd -Test
 - **检测是同步的**：大图会短暂卡界面（800×600 实测 2–3 ms，问题不大，但 4K 图要挪到线程里）。
 - **检测要重读文件**：按 `m_currentPath` 用 `cv::imread` 重新读原图，图片被移动/删除后会弹“读不到图片”。
 - **只到“候选框”为止**：没有 WBC 分类、没有比例尺/标定、没有 ROI、没有批量导出。
+- **未适配 OpenCV 5**：`cv::contourArea` / `cv::moments` / `cv::boundingRect` 在 5.0 的 `imgproc.hpp` 里不再导出（MSYS2 仓库已升到 5.0，所以那边 CI 只编 Qt 部分）。
 
 ## 路线图
 
@@ -167,7 +168,7 @@ build.cmd -Test
 | job       | 环境                                              | 做什么                                     |
 | --------- | ------------------------------------------------- | ------------------------------------------ |
 | `linux`   | Ubuntu 24.04 + apt 的 Qt 6 / OpenCV 4              | 配置、构建、跑全部 6 个测试（离屏平台）     |
-| `windows` | windows-latest + MSYS2（MinGW Qt 6.12 / OpenCV）   | 同上，验证 Windows 工具链                   |
+| `windows` | windows-latest + MSYS2（MinGW Qt 6.12）            | Qt-only 构建：验证 moc / 窗口 / 看图控件能在 MinGW 下编译 |
 
 本机是 Qt 官方安装包 + MinGW 静态 OpenCV，CI 用发行版的包，两边路径不同，`CMakeLists.txt` 都能自动找到。
 

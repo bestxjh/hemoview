@@ -44,7 +44,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.job }}
-          path: build/build.log
+          path: build.log
 
       - name: 测试
         run: ctest --test-dir build --output-on-failure
@@ -69,13 +69,16 @@ jobs:
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ninja
             mingw-w64-x86_64-qt6-base
-            mingw-w64-x86_64-opencv
 
-      - name: 配置
+      # MSYS2 仓库现在只有 OpenCV 5.0，而本项目的检测代码是按 4.x API 写的
+      # （cv::contourArea / cv::moments / cv::boundingRect 在 5.0 里已不在 imgproc.hpp）。
+      # 所以 Windows CI 只编 Qt 部分：验证 moc / 窗口 / 看图控件能在 MinGW 下编译通过，
+      # 带 OpenCV 的完整构建与 6 个测试由 linux job 负责。
+      - name: 配置（Qt-only）
         run: >
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Debug
-          -DHEMOVIEW_WITH_OPENCV=ON
+          -DHEMOVIEW_WITH_OPENCV=OFF
 
       - name: 构建
         run: |
@@ -94,7 +97,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.job }}
-          path: build/build.log
+          path: build.log
 
       - name: 测试
         run: ctest --test-dir build --output-on-failure
