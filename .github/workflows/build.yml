@@ -28,7 +28,23 @@ jobs:
           -DHEMOVIEW_WITH_OPENCV=ON
 
       - name: 构建
-        run: cmake --build build --parallel
+        run: |
+          set -o pipefail
+          cmake --build build --parallel 2>&1 | tee build.log
+
+      - name: 构建失败诊断
+        if: failure()
+        run: |
+          grep -a -m 20 -E "error:|fatal error|undefined reference|FAILED" build.log \
+            | while IFS= read -r line; do echo "::error::$line"; done || true
+          tail -n 30 build.log || true
+
+      - name: 上传构建日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.job }}
+          path: build/build.log
 
       - name: 测试
         run: ctest --test-dir build --output-on-failure
@@ -62,7 +78,23 @@ jobs:
           -DHEMOVIEW_WITH_OPENCV=ON
 
       - name: 构建
-        run: cmake --build build --parallel
+        run: |
+          set -o pipefail
+          cmake --build build --parallel 2>&1 | tee build.log
+
+      - name: 构建失败诊断
+        if: failure()
+        run: |
+          grep -a -m 20 -E "error:|fatal error|undefined reference|FAILED" build.log \
+            | while IFS= read -r line; do echo "::error::$line"; done || true
+          tail -n 30 build.log || true
+
+      - name: 上传构建日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.job }}
+          path: build/build.log
 
       - name: 测试
         run: ctest --test-dir build --output-on-failure
