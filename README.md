@@ -1,5 +1,7 @@
 # hemoview
 
+[![build](https://github.com/bestxjh/hemoview/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/bestxjh/hemoview/actions/workflows/build.yml)
+
 血涂片（blood smear）显微图像的**查看 + 白细胞候选检测**原型。Qt 6 + OpenCV + C++17，Windows / MinGW 桌面程序。
 
 > ⚠️ 个人学习用的原型项目，**不用于任何临床诊断**。
@@ -158,6 +160,22 @@ build.cmd -Test
 - [ ] 批量处理目录 + 汇总表
 - [ ] 组织切片支持：H&E 颜色反卷积替代灰度 Otsu（肝、肾等）
 
+## 持续集成
+
+`.github/workflows/build.yml` 在每次 push / PR 时跑两个 job：
+
+| job       | 环境                                              | 做什么                                     |
+| --------- | ------------------------------------------------- | ------------------------------------------ |
+| `linux`   | Ubuntu 24.04 + apt 的 Qt 6 / OpenCV 4              | 配置、构建、跑全部 6 个测试（离屏平台）     |
+| `windows` | windows-latest + MSYS2（MinGW Qt 6.12 / OpenCV）   | 同上，验证 Windows 工具链                   |
+
+本机是 Qt 官方安装包 + MinGW 静态 OpenCV，CI 用发行版的包，两边路径不同，`CMakeLists.txt` 都能自动找到。
+
+## 许可证
+
+[MIT](LICENSE) © 2026 bestxjh
+
 ## 免责声明
 
-本项目仅供学习与算法验证，输出结果不构成任何医学结论。
+本项目仅供学习与算法验证，输出结果不构成任何医学结论，**禁止用于临床诊断或治疗决策**。
+

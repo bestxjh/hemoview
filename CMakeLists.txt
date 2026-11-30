@@ -34,6 +34,30 @@ endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
 
+# 离屏测试（overlay / ui）要 qoffscreen 插件：windeployqt 只拷 qwindows，
+# 而且部署后 Qt6Core.dll 落在 build/ 里、Qt 的插件根会变成 build/plugins。
+# 在配置阶段补一份到 build/platforms；找不到就跳过（CI 里 Qt 没被搬走，Qt 自己找得到）。
+if(WIN32)
+  get_target_property(_hv_qt_core Qt6::Core IMPORTED_LOCATION)
+  if(NOT _hv_qt_core)
+    get_target_property(_hv_qt_core Qt6::Core IMPORTED_LOCATION_RELEASE)
+  endif()
+  if(_hv_qt_core)
+    get_filename_component(_hv_qt_bin "${_hv_qt_core}" DIRECTORY)
+    foreach(_dir
+        "${_hv_qt_bin}/../plugins/platforms"
+        "${_hv_qt_bin}/../qt6/plugins/platforms"
+        "${_hv_qt_bin}/../share/qt6/plugins/platforms")
+      if(EXISTS "${_dir}/qoffscreen.dll")
+        file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/platforms")
+        file(COPY "${_dir}/qoffscreen.dll" DESTINATION "${CMAKE_BINARY_DIR}/platforms")
+        message(STATUS "HemoView: qoffscreen.dll <- ${_dir}")
+        break()
+      endif()
+    endforeach()
+  endif()
+endif()
+
 # 解码层独立成小库：以后写单测/命令行工具可以直接复用。
 add_library(hemoview_core STATIC
   src/imaging/image_loader.cpp
@@ -111,12 +135,6 @@ if(HEMOVIEW_WITH_OPENCV)
   target_link_libraries(test_overlay PRIVATE hemoview_core hemoview_detection Qt6::Widgets)
   target_compile_options(test_overlay PRIVATE ${HEMOVIEW_WARNINGS})
   add_test(NAME overlay COMMAND test_overlay WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-  # 离屏渲染要 qoffscreen 插件；windeployqt 默认只拷 qwindows，这里补一份
-  add_custom_command(TARGET test_overlay POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/platforms"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      "$<TARGET_FILE_DIR:Qt6::Core>/../plugins/platforms/qoffscreen.dll"
-      "${CMAKE_BINARY_DIR}/platforms/qoffscreen.dll")
 
   # 端到端：主窗口 -> 打开图 -> 点“检测细胞” -> 状态栏/覆盖物
   add_executable(test_ui
@@ -129,9 +147,4 @@ if(HEMOVIEW_WITH_OPENCV)
   target_link_libraries(test_ui PRIVATE hemoview_core hemoview_detection Qt6::Widgets)
   target_compile_options(test_ui PRIVATE ${HEMOVIEW_WARNINGS})
   add_test(NAME ui COMMAND test_ui WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-  add_custom_command(TARGET test_ui POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/platforms"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      "$<TARGET_FILE_DIR:Qt6::Core>/../plugins/platforms/qoffscreen.dll"
-      "${CMAKE_BINARY_DIR}/platforms/qoffscreen.dll")
 endif()
